@@ -1,6 +1,9 @@
 import React from 'react';
 import { useAppContext } from '../../context/AppContext';
 import { motion, AnimatePresence } from 'motion/react';
+import { AmbientBackdrop } from './AmbientBackdrop';
+import { StageScaler } from './StageScaler';
+import { Mascot3D } from '../mascot/Mascot3D';
 import { Page1 } from '../topics/Page1';
 import { Page2 } from '../topics/Page2';
 import { Page3 } from '../topics/Page3';
@@ -16,10 +19,11 @@ import { Page12 } from '../topics/Page12';
 import { Page13 } from '../topics/Page13';
 import { Page14 } from '../topics/Page14';
 import { Page15 } from '../topics/Page15';
-import { MascotCompanion } from '../mascot/MascotCompanion';
 
 export const ContentArea: React.FC = () => {
-  const { currentTopicId, contentZoom } = useAppContext();
+  const { currentTopicId, contentZoom, isChapterCompleted } = useAppContext();
+
+  const pageNum = Number(currentTopicId.replace('page-', '')) || 1;
 
   const renderTopic = () => {
     switch (currentTopicId) {
@@ -58,21 +62,31 @@ export const ContentArea: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 bg-graph bg-[#F9FAFB] relative overflow-hidden flex flex-col">
+    <div className="flex-1 relative overflow-hidden flex flex-col bg-[#f5f6f8]">
+      <AmbientBackdrop pageNum={pageNum} />
       <AnimatePresence mode="wait">
         <motion.div
-          key={currentTopicId}
+          key={isChapterCompleted ? 'chapter-completed' : currentTopicId}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.3, ease: 'easeOut' }}
-          style={{ zoom: contentZoom }}
-          className="absolute inset-0 flex flex-col"
+          transition={{ duration: 0.22, ease: 'easeOut' }}
+          className="relative z-10 w-full h-full flex flex-col overflow-hidden"
         >
-          {renderTopic()}
+          <StageScaler zoomMultiplier={contentZoom}>
+            {isChapterCompleted ? (
+              <div className="w-full h-full flex flex-col items-center justify-center gap-6 select-none">
+                <Mascot3D mood="dance" width={260} height={280} />
+                <h1 className="text-6xl font-bold text-slate-900 tracking-tight text-center">
+                  Chapter Completed!
+                </h1>
+              </div>
+            ) : (
+              renderTopic()
+            )}
+          </StageScaler>
         </motion.div>
       </AnimatePresence>
-      <MascotCompanion />
     </div>
   );
 };

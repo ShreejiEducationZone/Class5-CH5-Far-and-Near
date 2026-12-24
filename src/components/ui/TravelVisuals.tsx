@@ -708,11 +708,11 @@ export const BlackboardStepMath: React.FC<{
             return (
               <div
                 key={`ans-${c}`}
-                className={`h-11 flex items-center justify-center rounded-xl text-2xl font-black tabular-nums transition ${
+                className={`h-11 flex items-center justify-center rounded-xl text-2xl font-bold tabular-nums transition-colors ${
                   doneCol
                     ? 'bg-emerald-500/25 border border-emerald-400 text-emerald-300'
                     : active
-                      ? 'bg-amber-400/25 border-2 border-amber-400 text-amber-200 animate-pulse'
+                      ? 'bg-amber-400/25 border-2 border-amber-400 text-amber-200'
                       : 'border border-dashed border-slate-700 text-slate-600'
                 }`}
               >
@@ -736,7 +736,7 @@ export const BlackboardStepMath: React.FC<{
             <button
               type="button"
               onClick={handleBorrowClick}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-sm font-extrabold shadow-md cursor-pointer animate-bounce"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm cursor-pointer transition-colors"
             >
               <Sparkles size={15} />
               {tr('Borrow 1 Ten (→ +10)', 'उधार लें (+10 जोड़ें)', 'દસકો લો (+10 ઉમેરો)')}

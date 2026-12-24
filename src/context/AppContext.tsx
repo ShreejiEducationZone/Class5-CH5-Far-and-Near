@@ -16,6 +16,8 @@ interface AppContextType extends AppState {
   prevTopic: () => void;
   setLanguage: (lang: Language) => void;
   cycleLanguage: () => void;
+  completeChapter: () => void;
+  resetChapterCompletion: () => void;
 }
 
 const LANG_STORAGE_KEY = 'far_near_ch5_lang';
@@ -43,6 +45,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [isDrawMode, setIsDrawMode] = useState(false);
   const [contentZoom, setContentZoom] = useState(1);
   const [language, setLanguageState] = useState<Language>(getInitialLanguage);
+  const [isChapterCompleted, setIsChapterCompleted] = useState(false);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -64,6 +67,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const setCurrentTopic = (id: TopicId) => {
     setCurrentTopicId(id);
     setRevealAnswers(false);
+    setIsChapterCompleted(false);
   };
 
   const markCompleted = (id: TopicId) => {
@@ -71,6 +75,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const nextTopic = () => {
+    setIsChapterCompleted(false);
     const currentIndex = roadmap.findIndex((t) => t.id === currentTopicId);
     if (currentIndex < roadmap.length - 1) {
       markCompleted(currentTopicId);
@@ -80,12 +85,23 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const prevTopic = () => {
+    if (isChapterCompleted) {
+      setIsChapterCompleted(false);
+      return;
+    }
     const currentIndex = roadmap.findIndex((t) => t.id === currentTopicId);
     if (currentIndex > 0) {
       setCurrentTopicId(roadmap[currentIndex - 1].id);
       setRevealAnswers(false);
     }
   };
+
+  const completeChapter = () => {
+    markCompleted(currentTopicId);
+    setIsChapterCompleted(true);
+  };
+
+  const resetChapterCompletion = () => setIsChapterCompleted(false);
 
   const toggleTeacherMode = () => setIsTeacherMode((v) => !v);
   const toggleRevealAnswers = () => setRevealAnswers((v) => !v);
@@ -106,6 +122,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         isDrawMode,
         contentZoom,
         language,
+        isChapterCompleted,
         setCurrentTopic,
         markCompleted,
         toggleTeacherMode,
@@ -119,6 +136,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         prevTopic,
         setLanguage,
         cycleLanguage,
+        completeChapter,
+        resetChapterCompletion,
       }}
     >
       {children}

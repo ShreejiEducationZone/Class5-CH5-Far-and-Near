@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { Check, Delete, X } from 'lucide-react';
 import { StageTopBar } from './TravelVisuals';
@@ -19,6 +20,7 @@ export const FADE_STAGE = {
 export function useDigitBoxes(initialActiveBox = 'default', maxDigits = 6) {
   const [boxDigits, setBoxDigits] = useState<Record<string, number[]>>({});
   const [activeBox, setActiveBox] = useState<string>(initialActiveBox);
+  const [hoveredBox, setHoveredBox] = useState<string | null>(null);
   const [dragDigit, setDragDigit] = useState<{ val: number; x: number; y: number } | null>(null);
 
   const boxRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -80,14 +82,26 @@ export function useDigitBoxes(initialActiveBox = 'default', maxDigits = 6) {
   };
 
   useEffect(() => {
+    const findHitKey = (clientX: number, clientY: number): string | null => {
+      for (const [k, el] of Object.entries(boxRefs.current)) {
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (clientX >= r.left - 20 && clientX <= r.right + 20 && clientY >= r.top - 20 && clientY <= r.bottom + 20) {
+          return k;
+        }
+      }
+      return null;
+    };
+
     const onMove = (e: PointerEvent) => {
       const d = dragRef.current;
       if (!d) return;
-      if (!d.moved && Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > 6) {
+      if (!d.moved && Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > 5) {
         d.moved = true;
       }
       if (d.moved) {
         setDragDigit({ val: d.val, x: e.clientX, y: e.clientY });
+        setHoveredBox(findHitKey(e.clientX, e.clientY));
       }
     };
 
@@ -96,6 +110,7 @@ export function useDigitBoxes(initialActiveBox = 'default', maxDigits = 6) {
       if (!d) return;
       dragRef.current = null;
       setDragDigit(null);
+      setHoveredBox(null);
       suppressTapUntilRef.current = Date.now() + 260;
 
       if (!d.moved) {
@@ -107,16 +122,7 @@ export function useDigitBoxes(initialActiveBox = 'default', maxDigits = 6) {
         return;
       }
 
-      let droppedKey: string | null = null;
-      for (const [k, el] of Object.entries(boxRefs.current)) {
-        if (!el) continue;
-        const r = el.getBoundingClientRect();
-        if (e.clientX >= r.left - 16 && e.clientX <= r.right + 16 && e.clientY >= r.top - 16 && e.clientY <= r.bottom + 16) {
-          droppedKey = k;
-          break;
-        }
-      }
-
+      const droppedKey = findHitKey(e.clientX, e.clientY);
       if (droppedKey) {
         setActiveBox(droppedKey);
         appendDigit(droppedKey, d.val);
@@ -141,6 +147,7 @@ export function useDigitBoxes(initialActiveBox = 'default', maxDigits = 6) {
     setBoxDigits,
     activeBox,
     setActiveBox,
+    hoveredBox,
     dragDigit,
     boxRefs,
     dragRef,
@@ -157,6 +164,7 @@ export const MultiDigitBox: React.FC<{
   boxKey: string;
   digits: number[];
   isActive: boolean;
+  isDropTarget?: boolean;
   onActivate: () => void;
   registerRef: (el: HTMLDivElement | null) => void;
   startDigitDrag: (val: number, source: string, e: React.PointerEvent, idx: number) => void;
@@ -168,6 +176,7 @@ export const MultiDigitBox: React.FC<{
   boxKey,
   digits,
   isActive,
+  isDropTarget = false,
   onActivate,
   registerRef,
   startDigitDrag,
@@ -183,26 +192,29 @@ export const MultiDigitBox: React.FC<{
         e.stopPropagation();
         onActivate();
       }}
-      className={`min-w-[118px] min-h-[54px] px-3 py-1.5 rounded-2xl border-[3px] flex items-center justify-center gap-1.5 cursor-pointer transition shadow-sm ${
-        isChecked
-          ? isCorrect
-            ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
-            : 'bg-rose-50 border-rose-400 text-rose-800'
-          : isActive
-            ? 'bg-indigo-50/90 border-indigo-500 ring-4 ring-indigo-100'
-            : 'bg-white border-indigo-300'
+      className={`min-w-[114px] min-h-[52px] px-3 py-1.5 rounded-2xl border-2 flex items-center justify-center gap-1.5 cursor-pointer transition-colors shadow-xs select-none ${
+        isDropTarget
+          ? 'bg-blue-100 border-blue-600 ring-4 ring-blue-200/80'
+          : isChecked
+            ? isCorrect
+              ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
+              : 'bg-rose-50 border-rose-400 text-rose-800'
+            : isActive
+              ? 'bg-indigo-50/90 border-indigo-500 ring-3 ring-indigo-100'
+              : 'bg-white border-slate-300 hover:border-indigo-400'
       }`}
     >
       {digits.length === 0 ? (
-        <span className="text-slate-400 font-black text-xl tracking-wide">{placeholder}</span>
+        <span className="text-slate-400 font-bold text-xl tracking-wide tabular-nums">{placeholder}</span>
       ) : (
         digits.map((d, idx) => (
           <motion.span
             key={`${boxKey}-${idx}-${d}`}
-            initial={{ scale: 0.7 }}
-            animate={{ scale: 1 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
             onPointerDown={(e) => startDigitDrag(d, boxKey, e, idx)}
-            className="w-8 h-10 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-center text-2xl font-black text-slate-900 cursor-grab"
+            style={{ touchAction: 'none' }}
+            className="w-8 h-9 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-center text-xl font-bold text-slate-900 cursor-grab active:cursor-grabbing select-none tabular-nums"
           >
             {d}
           </motion.span>
@@ -212,21 +224,21 @@ export const MultiDigitBox: React.FC<{
         isCorrect ? <Check size={18} className="ml-1 text-emerald-600 shrink-0" /> : <X size={18} className="ml-1 text-rose-600 shrink-0" />
       )}
     </div>
-    {suffix && <span className="text-lg sm:text-xl font-black text-slate-700">{suffix}</span>}
+    {suffix && <span className="text-lg sm:text-xl font-bold text-slate-700">{suffix}</span>}
   </div>
 );
 
 export const DigitTray: React.FC<{
   onStartDrag: (val: number, source: 'tray', e: React.PointerEvent) => void;
 }> = ({ onStartDrag }) => (
-  <div className="flex flex-wrap gap-2" data-no-tap="true">
+  <div className="flex flex-wrap justify-center gap-2 select-none" data-no-tap="true">
     {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (
       <button
         key={d}
         type="button"
         onPointerDown={(e) => onStartDrag(d, 'tray', e)}
         style={{ touchAction: 'none' }}
-        className="w-10 h-10 rounded-xl bg-slate-100 border-2 border-indigo-200 hover:border-indigo-500 hover:bg-indigo-50 text-lg font-black text-indigo-900 cursor-grab active:cursor-grabbing shadow-xs"
+        className="w-11 h-11 rounded-xl bg-white border-2 border-indigo-200 hover:border-indigo-500 hover:bg-indigo-50 text-lg font-bold text-indigo-950 cursor-grab active:cursor-grabbing shadow-xs transition-colors select-none tabular-nums"
       >
         {d}
       </button>
@@ -234,22 +246,25 @@ export const DigitTray: React.FC<{
   </div>
 );
 
-export const DragGhost: React.FC<{ dragDigit: { val: number; x: number; y: number } | null }> = ({ dragDigit }) =>
-  dragDigit ? (
+export const DragGhost: React.FC<{ dragDigit: { val: number; x: number; y: number } | null }> = ({ dragDigit }) => {
+  if (!dragDigit || typeof document === 'undefined') return null;
+  return createPortal(
     <div
       style={{
         position: 'fixed',
         left: dragDigit.x,
         top: dragDigit.y,
-        transform: 'translate(-50%, -50%) scale(1.15)',
+        transform: 'translate(-50%, -50%)',
         pointerEvents: 'none',
         zIndex: 9999,
       }}
-      className="w-12 h-12 rounded-2xl bg-indigo-600 text-white text-2xl font-black shadow-2xl flex items-center justify-center"
+      className="w-12 h-12 rounded-2xl bg-blue-600 text-white text-2xl font-bold shadow-xl flex items-center justify-center tabular-nums"
     >
       {dragDigit.val}
-    </div>
-  ) : null;
+    </div>,
+    document.body
+  );
+};
 
 export const CartoonCalculator: React.FC<{ title?: string }> = ({ title = 'Helper Calc' }) => {
   const [display, setDisplay] = useState('0');
@@ -306,11 +321,11 @@ export const CartoonCalculator: React.FC<{ title?: string }> = ({ title = 'Helpe
   return (
     <div data-no-tap="true" className="w-[244px] rounded-[24px] bg-[#FFE885] border-[3px] border-amber-500 shadow-lg p-3 select-none">
       <div className="flex items-center justify-between mb-1.5 px-1">
-        <span className="text-[11px] font-black uppercase tracking-wider text-amber-900">{title}</span>
+        <span className="text-xs font-semibold text-amber-900">{title}</span>
         <button
           type="button"
           onClick={clear}
-          className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black cursor-pointer"
+          className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[11px] font-bold cursor-pointer"
         >
           AC
         </button>
@@ -423,9 +438,9 @@ export const HeroStageLayout: React.FC<{
           <span className={`self-start inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-extrabold ${badgeClass}`}>
             {badgeIcon} {badgeText}
           </span>
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-slate-900 leading-[1.15] tracking-tight">
+          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold text-slate-900 leading-[1.15] tracking-tight">
             {heroTitle.slice(0, typedChars)}
-            <span className="inline-block w-1 h-9 sm:h-12 bg-indigo-600 ml-1 align-middle animate-pulse" />
+            <span className="inline-block w-1 h-9 sm:h-12 bg-indigo-600 ml-1 align-middle" />
           </h1>
           {showSub && (
             <motion.p

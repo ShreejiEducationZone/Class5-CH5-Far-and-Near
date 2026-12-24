@@ -5,6 +5,7 @@ import { Sidebar } from './components/layout/Sidebar';
 import { TopNavbar } from './components/layout/TopNavbar';
 import { ContentArea } from './components/layout/ContentArea';
 import { SplashScreen } from './components/layout/SplashScreen';
+import { PointerLaser } from './components/layout/PointerLaser';
 
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
@@ -13,7 +14,6 @@ export default function App() {
     setShowSplash(false);
   }, []);
 
-  // Hard fail-safe: guarantee splash screen can never remain stuck under any circumstance
   useEffect(() => {
     if (!showSplash) return;
     const failsafe = window.setTimeout(() => {
@@ -26,9 +26,10 @@ export default function App() {
     <AppProvider>
       <MascotProvider>
         {showSplash && <SplashScreen onComplete={handleSplashComplete} />}
-        <div className="h-screen w-full flex bg-gray-50 font-sans text-gray-900 overflow-hidden flex-col md:flex-row">
+        <PointerLaser />
+        <div className="h-dvh w-full flex bg-[#f5f6f8] font-sans text-slate-900 overflow-hidden flex-col md:flex-row">
           <Sidebar />
-          <div className="flex-1 flex flex-col min-w-0 h-screen md:h-auto overflow-hidden">
+          <div className="flex-1 flex flex-col min-w-0 h-dvh md:h-auto overflow-hidden">
             <TopNavbar />
             <ContentArea />
           </div>

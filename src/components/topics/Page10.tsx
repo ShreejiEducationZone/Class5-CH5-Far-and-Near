@@ -1,352 +1,470 @@
-import React, { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { ArrowRight, Check, Footprints, Plus, Sparkles, X } from 'lucide-react';
-import { useMascot } from '../../context/MascotContext';
+import React, { useState } from 'react';
+import { motion } from 'motion/react';
+import { Check, X } from 'lucide-react';
 import { useAppContext } from '../../context/AppContext';
-import { useDoubleTapHandler } from '../../hooks/useTapNavigation';
 import { useI18n } from '../../i18n/useI18n';
-import { StageTopBar } from '../ui/TravelVisuals';
-import { FADE_STAGE, HeroStageLayout, LText } from '../ui/Chapter5Widgets';
+import {
+  BottomActionDock,
+  LessonStage,
+  LessonTopBar,
+  OpenIntroCanvas,
+  QuestionHeader,
+} from '../ui/LessonStage';
 
-const TOTAL_STEPS = 4;
-
-interface ConvItem {
-  id: string;
-  label: string;
-  options: string[];
-  correct: string;
-  rule: string;
-  leftPart: string;
-  rightPart: string;
-}
-
-const Q2_MORE: ConvItem[] = [
-  { id: '2h', label: '5,792 cm =', options: ['57 m 92 cm', '5 m 792 cm', '579 m 2 cm', '57 m 29 cm'], correct: '57 m 92 cm', rule: '100 cm = 1 m', leftPart: '5,700 cm → 57 m', rightPart: '92 cm' },
-  { id: '2i', label: '9,108 cm =', options: ['91 m 80 cm', '91 m 8 cm', '9 m 108 cm', '910 m 8 cm'], correct: '91 m 8 cm', rule: '100 cm = 1 m', leftPart: '9,100 cm → 91 m', rightPart: '8 cm' },
-  { id: '2j', label: '34 km =', options: ['340 m', '3,400 m', '34,000 m', '3,004 m'], correct: '34,000 m', rule: '1 km = 1,000 m', leftPart: '34 × 1,000', rightPart: '34,000 m' },
-  { id: '2k', label: '6,870 m =', options: ['6 km 870 m', '68 km 70 m', '6 km 87 m', '60 km 870 m'], correct: '6 km 870 m', rule: '1,000 m = 1 km', leftPart: '6,000 m → 6 km', rightPart: '870 m' },
-  { id: '2l', label: '10,552 m =', options: ['1 km 552 m', '10 km 552 m', '105 km 52 m', '10 km 55 m'], correct: '10 km 552 m', rule: '1,000 m = 1 km', leftPart: '10,000 m → 10 km', rightPart: '552 m' },
-  { id: '2m', label: '29 km 30 m =', options: ['29,300 m', '2,930 m', '29,030 m', '29,003 m'], correct: '29,030 m', rule: '1 km = 1,000 m', leftPart: '29,000 m', rightPart: '+ 30 m' },
-  { id: '2n', label: '32 km 359 m =', options: ['32,359 m', '3,259 m', '320,359 m', '32,590 m'], correct: '32,359 m', rule: '1 km = 1,000 m', leftPart: '32,000 m', rightPart: '+ 359 m' },
-];
+// Slide 1: Intro
+// Slide 2: Saji's Walk Story (Morning 3 km 450 m + Evening 4 km 650 m — Why 1,000 m = 1 km matters!)
+// Slide 3: Two Smart Methods to Add 3 km 450 m + 4 km 650 m (Visual Regrouping + Column Addition)
+// Slide 4: Solve Saji's Total Walk Distance MCQ
+const TOTAL_SLIDES = 4;
 
 const SAJI_OPTIONS = ['7 km 100 m', '8 km 100 m', '7 km 900 m', '8 km 10 m'];
 
+/** Large Scenic Morning & Evening Walking Path Graphic (Zero Emojis) */
+const SajiWalkRouteScene: React.FC<{ solved: boolean; showCarryHint?: boolean }> = ({
+  solved,
+  showCarryHint = false,
+}) => {
+  return (
+    <svg viewBox="0 0 920 215" className="w-full max-w-[1020px] h-auto select-none">
+      <defs>
+        <linearGradient id="morningPath" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#F59E0B" />
+          <stop offset="100%" stopColor="#EA580C" />
+        </linearGradient>
+        <linearGradient id="eveningPath" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#4F46E5" />
+          <stop offset="100%" stopColor="#059669" />
+        </linearGradient>
+      </defs>
+
+      {/* Distance Arc Annotations Above Path */}
+      <path d="M 70 96 Q 245 36 420 96" fill="none" stroke="#F59E0B" strokeWidth="2.5" strokeDasharray="6 5" />
+      <text x="245" y="54" textAnchor="middle" fontSize="18" fontWeight="800" fill="#B45309" style={{ fontVariantNumeric: 'tabular-nums' }}>
+        3 km 450 m
+      </text>
+
+      <path d="M 432 96 Q 641 36 850 96" fill="none" stroke="#4F46E5" strokeWidth="2.5" strokeDasharray="6 5" />
+      <text x="641" y="54" textAnchor="middle" fontSize="18" fontWeight="800" fill="#3730A3" style={{ fontVariantNumeric: 'tabular-nums' }}>
+        4 km 650 m
+      </text>
+
+      {/* Morning Vector Rising Sun Icon */}
+      <g transform="translate(152, 48)">
+        <circle cx="0" cy="0" r="10" fill="#FBBF24" stroke="#D97706" strokeWidth="2" />
+        {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
+          <line
+            key={deg}
+            x1="0"
+            y1="-14"
+            x2="0"
+            y2="-18"
+            stroke="#D97706"
+            strokeWidth="2"
+            strokeLinecap="round"
+            transform={`rotate(${deg})`}
+          />
+        ))}
+      </g>
+
+      {/* Evening Vector Crescent Moon Icon */}
+      <g transform="translate(546, 48)">
+        <path d="M 4 -11 A 11 11 0 1 0 12 6 A 8.5 8.5 0 1 1 4 -11 Z" fill="#6366F1" />
+        <circle cx="11" cy="-8" r="2" fill="#818CF8" />
+        <circle cx="-12" cy="-6" r="1.5" fill="#818CF8" />
+      </g>
+
+      {/* Soft Turf Track Base */}
+      <rect x="44" y="106" width="832" height="28" rx="14" fill="#E2E8F0" />
+
+      {/* Morning Walk Segment */}
+      <rect x="48" y="110" width="372" height="20" rx="10" fill="url(#morningPath)" />
+
+      {/* Evening Walk Segment */}
+      <rect x="424" y="110" width="448" height="20" rx="10" fill="url(#eveningPath)" />
+
+      {/* Start, Midpoint & Finish Milestones */}
+      <circle cx="64" cy="120" r="11" fill="#0F172A" stroke="#FFFFFF" strokeWidth="3" />
+      <circle cx="422" cy="120" r="11" fill="#FFFFFF" stroke="#D97706" strokeWidth="4" />
+      <circle cx="856" cy="120" r="12" fill="#059669" stroke="#FFFFFF" strokeWidth="3" />
+
+      {/* Clean Unboxed Footnotes */}
+      <text x="64" y="160" textAnchor="start" fontSize="14" fontWeight="700" fill="#475569" style={{ fontVariantNumeric: 'tabular-nums' }}>
+        0 km
+      </text>
+      <text x="422" y="160" textAnchor="middle" fontSize="14" fontWeight="700" fill="#B45309">
+        Morning End
+      </text>
+      <text x="856" y="160" textAnchor="end" fontSize="15" fontWeight="800" fill={solved ? '#047857' : '#334155'} style={{ fontVariantNumeric: 'tabular-nums' }}>
+        {solved ? 'Total: 8 km 100 m' : 'Total: ? km ? m'}
+      </text>
+
+      {/* Total Span Summary */}
+      <text x="460" y="198" textAnchor="middle" fontSize="20" fontWeight="800" fill={solved ? '#047857' : '#0F172A'} style={{ fontVariantNumeric: 'tabular-nums' }}>
+        {showCarryHint
+          ? 'Notice: 450 m + 650 m = 1,100 m (more than 1 km = 1,000 m!)'
+          : `3 km 450 m + 4 km 650 m = ${solved ? '8 km 100 m' : '?'}`}
+      </text>
+    </svg>
+  );
+};
+
 export const Page10: React.FC = () => {
-  const { setMascot, setMascotVisible, stopTimer } = useMascot();
-  const { nextTopic, prevTopic, markCompleted } = useAppContext();
+  const { nextTopic, markCompleted } = useAppContext();
   const { tr } = useI18n();
 
-  const [stage, setStage] = useState(0);
+  const [currentSlide, setCurrentSlide] = useState(1);
+  const [completedSlides, setCompletedSlides] = useState<number[]>([]);
   const [showClue, setShowClue] = useState(false);
   const [showAnswer, setShowAnswer] = useState(false);
-
-  const [qIdx, setQIdx] = useState(0);
-  const [qPicks, setQPicks] = useState<Record<string, string>>({});
 
   const [methodTab, setMethodTab] = useState<'like' | 'convert'>('like');
   const [sajiPick, setSajiPick] = useState<string | null>(null);
 
-  const curQ = Q2_MORE[qIdx];
-  const curQOk = qPicks[curQ.id] === curQ.correct;
-  const allQOk = Q2_MORE.every((item) => qPicks[item.id] === item.correct);
   const sajiOk = sajiPick === '8 km 100 m';
 
-  useEffect(() => {
+  const markDone = (s: number) => setCompletedSlides((p) => (p.includes(s) ? p : [...p, s]));
+
+  const selectSlide = (s: number) => {
+    setCurrentSlide(s);
     setShowClue(false);
     setShowAnswer(false);
-  }, [stage, qIdx]);
+  };
 
-  useEffect(() => {
-    stopTimer();
-    if (stage === 0) {
-      setMascotVisible(false);
-      return;
+  const handleReset = () => {
+    setShowClue(false);
+    setShowAnswer(false);
+    if (currentSlide === 1) {
+      setMethodTab('like');
+      setSajiPick(null);
+      setCompletedSlides([]);
+    } else if (currentSlide === 3) {
+      setMethodTab('like');
+    } else if (currentSlide === 4) {
+      setSajiPick(null);
+      setCompletedSlides((p) => p.filter((s) => s !== 4));
     }
-    setMascotVisible(true);
-    if (stage === 1) {
-      setMascot(curQOk ? 'dance' : 'curious', curQOk ? tr('Great split! Try the next conversion tab (h)–(n)!', 'बहुत बढ़िया! अगला सवाल (h)–(n) हल करो!', 'ખૂબ સરસ! આગળનો દાખલો (h)–(n) ગણો!') : tr('Look at the visual split on the left and pick the matching conversion!', 'बाईं तरफ़ का विभाजन देखो और सही विकल्प चुनो!', 'ડાબી બાજુનો ભાગ જુઓ અને સાચો વિકલ્પ પસંદ કરો!'));
-    } else if (stage === 2) {
-      setMascot('happy', tr('Saji walked 3 km 450 m + 4 km 650 m! Switch between Like-Units and Convert-to-Metres!', 'साजी सुबह 3 km 450 m और शाम 4 km 650 m चला! दोनों तरीके देखो!', 'સાજી સવારે 3 km 450 m અને સાંજે 4 km 650 m ચાલ્યો! બંને રીતો જુઓ!'));
-    } else if (stage === 3) {
-      setMascot(sajiOk ? 'dance' : 'thinking', sajiOk ? tr('Yes! 8 km 100 m total walked! 1,000 m carried over as 1 km!', 'बिल्कुल सही! कुल 8 km 100 m चला! 1,000 m = 1 km हासिल गया!', 'એકદમ સાચું! કુલ 8 km 100 m ચાલ્યો! 1,000 m = 1 km વદ્દી ગઈ!') : tr('450 m + 650 m = 1,100 m = 1 km 100 m! Pick Saji’s total distance!', '450 m + 650 m = 1,100 m = 1 km 100 m! कुल दूरी चुनो!', '450 m + 650 m = 1,100 m = 1 km 100 m! કુલ અંતર પસંદ કરો!'));
-    }
-  }, [stage, curQOk, sajiOk, tr, setMascot, setMascotVisible, stopTimer]);
+  };
 
-  useEffect(() => {
-    if (sajiOk || allQOk) markCompleted('page-10');
-  }, [sajiOk, allQOk, markCompleted]);
-
-  const clueText: string =
-    stage === 1
-      ? tr('100 cm = 1 m (last 2 digits are cm). 1,000 m = 1 km (last 3 digits are m).', '100 cm = 1 m (आखिरी 2 अंक cm)। 1,000 m = 1 km (आखिरी 3 अंक m)।', '100 cm = 1 m (છેલ્લા 2 અંક cm). 1,000 m = 1 km (છેલ્લા 3 અંક m).')
-      : tr('3,450 m + 4,650 m = 8,100 m = 8 km 100 m!', '3,450 m + 4,650 m = 8,100 m = 8 km 100 m!', '3,450 m + 4,650 m = 8,100 m = 8 km 100 m!');
-
-  const answerText =
-    stage === 1
-      ? '57 m 92 cm · 91 m 8 cm · 34,000 m · 6 km 870 m · 10 km 552 m · 29,030 m · 32,359 m'
-      : '3 km 450 m + 4 km 650 m = 8 km 100 m (8,100 m)';
-
-  const next = () => {
-    if (stage < TOTAL_STEPS - 1) setStage((s) => s + 1);
-    else {
+  const handleAction = () => {
+    if (currentSlide < TOTAL_SLIDES) {
+      markDone(currentSlide);
+      selectSlide(currentSlide + 1);
+    } else {
+      markDone(4);
       markCompleted('page-10');
       nextTopic();
     }
   };
 
-  const back = () => {
-    if (stage > 0) setStage((s) => s - 1);
-    else prevTopic();
+  const handlePrevious = () => {
+    if (currentSlide > 1) selectSlide(currentSlide - 1);
   };
 
-  const tapHandler = useDoubleTapHandler(
-    () => next(),
-    () => back()
+  const clueText = tr(
+    '450 m + 650 m = 1,100 m = 1 km 100 m, and 3 km + 4 km = 7 km.',
+    '450 m + 650 m = 1,100 m = 1 km 100 m, और 3 km + 4 km = 7 km।',
+    '450 m + 650 m = 1,100 m = 1 km 100 m, અને 3 km + 4 km = 7 km.'
   );
 
-  if (stage === 0) {
-    return (
-      <div onClick={tapHandler} className="w-full h-full select-none">
-        <HeroStageLayout
-          imageSrc="/images/km-race-track.jpg"
-          imageAlt="Saji morning and evening walk"
-          badgeIcon={<Footprints size={15} />}
-          badgeText={tr('Page 8 · Adding Lengths', 'पेज 8 · लंबाई जोड़ना', 'પાનું 8 · લંબાઈના સરવાળા')}
-          badgeClass="bg-amber-100/95 text-amber-950"
-          heroTitle={tr('Unit Splits & Adding Lengths!', 'इकाई तोड़ना और लंबाई जोड़ना!', 'એકમ છૂટા પાડો અને લંબાઈ ઉમેરો!')}
-          heroSubText={tr(
-            'Master cm↔m and m↔km conversions (h)–(n), then help Saji add his 3 km 450 m morning walk and 4 km 650 m evening walk!',
-            'cm↔m और m↔km के सवाल (h)–(n) हल करो, और साजी की सुबह व शाम की कुल सैर जोड़ो!',
-            'cm↔m અને m↔km ના દાખલા (h)–(n) ગણો, અને સાજીની સવાર-સાંજની કુલ ચાલ ઉમેરો!'
-          )}
-          totalSteps={TOTAL_STEPS}
-          stage={stage}
-          onBack={back}
-          onNext={next}
-        />
-      </div>
-    );
-  }
+  const answerText = '3 km 450 m + 4 km 650 m = 8 km 100 m (8,100 m)';
+
+  const feedback =
+    currentSlide === 1
+      ? tr('Help Saji add his morning and evening walks using two easy methods!', 'साजी की सुबह और शाम की कुल सैर दो आसान तरीकों से जोड़ें!', 'સાજીની સવાર-સાંજની કુલ ચાલ બે સરળ રીતોથી ઉમેરો!')
+      : currentSlide === 2
+        ? tr('450 m + 650 m makes 1,100 m — that is 1 full km plus 100 m left over!', '450 m + 650 m मिलकर 1,100 m बनाते हैं — यानी 1 पूरा km और 100 m!', '450 m + 650 m મળીને 1,100 m થાય — એટલે 1 આખો km અને 100 m!')
+        : currentSlide === 3
+          ? tr('Switch tabs to compare adding like units vs. converting all to metres.', 'समान इकाइयाँ जोड़ने और मीटर में बदलने के तरीकों की तुलना करें।', 'સરખા એકમો ઉમેરવાની અને મીટરમાં ફેરવવાની રીતોની સરખામણી કરો.')
+          : sajiOk
+            ? '450 m + 650 m = 1,100 m = 1 km 100 m → 8 km 100 m!'
+            : sajiPick
+              ? tr('Remember: 450 m + 650 m = 1,100 m = 1 km 100 m.', 'याद रखें: 450 m + 650 m = 1,100 m = 1 km 100 m।', 'યાદ રાખો: 450 m + 650 m = 1,100 m = 1 km 100 m.')
+              : tr('Select Saji’s total walking distance.', 'साजी की कुल पैदल दूरी चुनें।', 'સાજીનું કુલ ચાલેલું અંતર પસંદ કરો.');
+
+  const mascotMood =
+    currentSlide === 1
+      ? 'wave'
+      : currentSlide === 4 && sajiOk
+        ? 'dance'
+        : currentSlide === 4 && sajiPick
+          ? 'thinking'
+          : currentSlide === 3
+            ? 'happy'
+            : 'curious';
+
+  const feedbackTone =
+    currentSlide === 4 && sajiOk
+      ? 'success'
+      : currentSlide === 4 && sajiPick && !sajiOk
+        ? 'error'
+        : 'neutral';
+
+  const actionLabel =
+    currentSlide === 1
+      ? tr('Start Activity', 'गतिविधि शुरू करें', 'પ્રવૃત્તિ શરૂ કરો')
+      : currentSlide < TOTAL_SLIDES
+        ? tr('Next Slide', 'अगली स्लाइड', 'આગળની સ્લાઇડ')
+        : tr('Next Page', 'अगला पृष्ठ', 'આગળનું પાનું');
 
   return (
-    <div onClick={tapHandler} className="w-full h-full flex flex-col justify-between px-5 sm:px-10 lg:px-14 py-5 select-none overflow-y-auto">
-      <StageTopBar
-        totalSteps={TOTAL_STEPS}
-        stage={stage}
-        onBack={back}
-        onNext={next}
+    <LessonStage>
+      <LessonTopBar
+        sectionLabel="Adding & Subtracting"
+        partLabel="Add Lengths"
+        subtitle={tr('Book p. 64', 'पृष्ठ 64', 'પાનું 64')}
+        totalSlides={TOTAL_SLIDES}
+        currentSlide={currentSlide}
+        completedSlides={completedSlides}
+        onSelectSlide={selectSlide}
         showClue={showClue}
-        setShowClue={setShowClue}
-        showAnswer={showAnswer}
-        setShowAnswer={setShowAnswer}
+        onToggleClue={() => setShowClue((v) => !v)}
         clueText={clueText}
+        showAnswer={showAnswer}
+        onToggleAnswer={() => setShowAnswer((v) => !v)}
         answerText={answerText}
+        onReset={handleReset}
       />
 
-      <AnimatePresence mode="wait">
-        <motion.div key={stage} {...FADE_STAGE} className="flex-1 flex flex-col items-center justify-center py-2 max-w-5xl w-full mx-auto">
-          {stage === 1 && (
-            <div className="w-full flex flex-col items-center gap-6" onClick={(e) => e.stopPropagation()}>
-              <div className="flex flex-wrap justify-center gap-2">
-                {Q2_MORE.map((item, i) => {
-                  const ok = qPicks[item.id] === item.correct;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setQIdx(i)}
-                      className={`px-4 py-1.5 rounded-full text-sm font-black border-2 cursor-pointer transition ${
-                        qIdx === i ? 'bg-indigo-600 border-indigo-800 text-white' : ok ? 'bg-emerald-100 border-emerald-400 text-emerald-900' : 'bg-white border-slate-300 text-slate-700'
-                      }`}
-                    >
-                      ({String.fromCharCode(104 + i)}) {ok && '✓'}
-                    </button>
-                  );
-                })}
-              </div>
+      {currentSlide === 1 && (
+        <OpenIntroCanvas
+          imageSrc="/images/km-race-track.jpg"
+          imageAlt="Saji morning and evening walk"
+          headline={tr('Adding Lengths: Saji’s Walk!', 'लंबाई जोड़ना: साजी की सैर!', 'લંબાઈનો સરવાળો: સાજીની ચાલ!')}
+          body={tr(
+            'Saji walked 3 km 450 m in the morning and 4 km 650 m in the evening. Learn how to add km and m using two smart methods!',
+            'साजी सुबह 3 km 450 m और शाम को 4 km 650 m चला। दो आसान तरीकों से km और m जोड़ना सीखें!',
+            'સાજી સવારે 3 km 450 m અને સાંજે 4 km 650 m ચાલ્યો. બે સરળ રીતોથી km અને m ઉમેરતા શીખો!'
+          )}
+          highlightNote="3 km 450 m + 4 km 650 m"
+        />
+      )}
 
-              <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                {/* Left: Clean Box-Free Place-Value Split Visual */}
-                <div className="lg:col-span-5 flex flex-col items-center justify-center">
-                  <svg viewBox="0 0 380 220" className="w-full max-w-[390px] overflow-visible">
-                    {/* Top Source Pill */}
-                    <rect x="65" y="16" width="250" height="48" rx="24" fill="#fef3c7" stroke="#f59e0b" strokeWidth="3" />
-                    <text x="190" y="46" textAnchor="middle" className="fill-amber-950 font-black text-[22px]">
-                      {curQ.label.replace(' =', '')}
+      {/* Slide 2: Saji's Walk Story & Why 1,000 m = 1 km Carry Happens */}
+      {currentSlide === 2 && (
+        <>
+          <QuestionHeader>
+            {tr(
+              'Saji’s Walk: Morning 3 km 450 m + Evening 4 km 650 m — Why do the extra metres make 1 km?',
+              'साजी की सैर: सुबह 3 km 450 m + शाम 4 km 650 m — अतिरिक्त मीटर मिलकर 1 km कैसे बनाते हैं?',
+              'સાજીની ચાલ: સવાર 3 km 450 m + સાંજ 4 km 650 m — વધારાના મીટર 1 km કેવી રીતે બનાવે છે?'
+            )}
+          </QuestionHeader>
+          <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-6 px-6" data-no-tap="true">
+            <SajiWalkRouteScene solved={false} showCarryHint />
+          </div>
+        </>
+      )}
+
+      {/* Slide 3: Two Smart Methods to Add */}
+      {currentSlide === 3 && (
+        <>
+          <QuestionHeader>
+            {tr(
+              'Adding Lengths · Two Smart Methods: Saji walked 3 km 450 m in the morning and 4 km 650 m in the evening',
+              'लंबाई जोड़ना · दो तरीके: साजी सुबह 3 km 450 m और शाम को 4 km 650 m चला',
+              'લંબાઈ ઉમેરવાની બે રીતો: સાજી સવારે 3 km 450 m અને સાંજે 4 km 650 m ચાલ્યો'
+            )}
+          </QuestionHeader>
+          <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-6 px-6" data-no-tap="true">
+            <div className="flex items-center justify-center gap-8 border-b border-slate-200/90">
+              <button
+                type="button"
+                onClick={() => setMethodTab('like')}
+                className={`pb-2.5 text-base font-semibold border-b-2 -mb-px cursor-pointer transition-colors ${
+                  methodTab === 'like'
+                    ? 'border-blue-600 text-blue-700'
+                    : 'border-transparent text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                {tr('Method 1: Add Similar Units (km & m)', 'तरीका 1: समान इकाइयाँ जोड़ें (km व m)', 'રીત 1: સરખા એકમો ઉમેરો (km અને m)')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMethodTab('convert')}
+                className={`pb-2.5 text-base font-semibold border-b-2 -mb-px cursor-pointer transition-colors ${
+                  methodTab === 'convert'
+                    ? 'border-blue-600 text-blue-700'
+                    : 'border-transparent text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                {tr('Method 2: Convert All to Metres (m)', 'तरीका 2: सबको मीटर (m) में बदलें', 'રીત 2: બધું મીટર (m) માં ફેરવો')}
+              </button>
+            </div>
+
+            {methodTab === 'like' ? (
+              <motion.div
+                key="like"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="w-full max-w-[1040px] grid grid-cols-12 gap-8 items-center tabular-nums"
+              >
+                <div className="col-span-5 flex flex-col items-center">
+                  <div className="w-full max-w-[300px] grid grid-cols-3 gap-2 text-center">
+                    <div />
+                    <div className="text-xs font-bold text-sky-700">km</div>
+                    <div className="text-xs font-bold text-amber-700">m</div>
+
+                    <div />
+                    <div className="text-sm font-extrabold text-emerald-600">+1 carry</div>
+                    <div />
+
+                    <div />
+                    <div className="text-3xl font-bold text-slate-900 py-1">3</div>
+                    <div className="text-3xl font-bold text-slate-900 py-1">450</div>
+
+                    <div className="text-3xl font-bold text-slate-500 py-1">+</div>
+                    <div className="text-3xl font-bold text-slate-900 py-1">4</div>
+                    <div className="text-3xl font-bold text-slate-900 py-1">650</div>
+
+                    <div className="col-span-3 h-[2.5px] bg-slate-800 rounded-full my-1" />
+
+                    <div />
+                    <div className="text-3xl font-bold text-emerald-700 py-1">8</div>
+                    <div className="text-3xl font-bold text-emerald-700 py-1">100</div>
+                  </div>
+                </div>
+
+                <div className="col-span-7 flex flex-col gap-4">
+                  <svg viewBox="0 0 540 165" className="w-full h-auto select-none">
+                    <text x="10" y="24" fontSize="14" fontWeight="700" fill="#475569">
+                      1. {tr('Add metres first:', 'पहले मीटर जोड़ें:', 'પહેલાં મીટર ઉમેરો:')} 450 m + 650 m = 1,100 m
+                    </text>
+                    <rect x="10" y="38" width="205" height="32" rx="8" fill="#F59E0B" />
+                    <text x="112" y="59" textAnchor="middle" fontSize="13" fontWeight="800" fill="#FFFFFF">450 m</text>
+                    <rect x="219" y="38" width="295" height="32" rx="8" fill="#4F46E5" />
+                    <text x="366" y="59" textAnchor="middle" fontSize="13" fontWeight="800" fill="#FFFFFF">650 m</text>
+
+                    <path d="M 10 80 L 10 88 L 466 88 L 466 80" fill="none" stroke="#059669" strokeWidth="2.5" />
+                    <text x="238" y="106" textAnchor="middle" fontSize="14" fontWeight="800" fill="#047857">
+                      1,000 m = 1 km (carry to km!)
+                    </text>
+                    <text x="490" y="106" textAnchor="middle" fontSize="14" fontWeight="800" fill="#B45309">
+                      + 100 m
                     </text>
 
-                    {/* Split Connector Lines */}
-                    <path d="M140 64 C140 96, 95 92, 95 120" fill="none" stroke="#6366f1" strokeWidth="3" strokeDasharray="5 4" />
-                    <path d="M240 64 C240 96, 285 92, 285 120" fill="none" stroke="#0d9488" strokeWidth="3" strokeDasharray="5 4" />
-
-                    {/* Rule Badge */}
-                    <rect x="125" y="76" width="130" height="24" rx="12" fill="#e0e7ff" />
-                    <text x="190" y="92" textAnchor="middle" className="fill-indigo-900 font-black text-[11px]">{curQ.rule}</text>
-
-                    {/* Left & Right Split Blocks */}
-                    <rect x="18" y="122" width="154" height="58" rx="18" fill="#eef2ff" stroke="#6366f1" strokeWidth="2.5" />
-                    <text x="95" y="156" textAnchor="middle" className="fill-indigo-950 font-black text-[15px]">
-                      {curQOk || showAnswer ? curQ.leftPart : '?'}
-                    </text>
-
-                    <rect x="208" y="122" width="154" height="58" rx="18" fill="#ccfbf1" stroke="#0d9488" strokeWidth="2.5" />
-                    <text x="285" y="156" textAnchor="middle" className="fill-teal-950 font-black text-[15px]">
-                      {curQOk || showAnswer ? curQ.rightPart : '?'}
-                    </text>
-
-                    <text x="190" y="206" textAnchor="middle" className="fill-slate-600 font-extrabold text-[13px]">
-                      {curQOk ? `= ${curQ.correct} ✓` : tr('Split by 100 cm = 1 m or 1,000 m = 1 km', '100 cm = 1 m या 1,000 m = 1 km से बाँटें', '100 cm = 1 m કે 1,000 m = 1 km થી ભાગ પાડો')}
+                    <text x="10" y="144" fontSize="18" fontWeight="800" fill="#065F46">
+                      2. {tr('Total:', 'कुल:', 'કુલ:')} 3 km + 4 km + 1 km 100 m = 8 km 100 m
                     </text>
                   </svg>
                 </div>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="convert"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="w-full max-w-[1040px] grid grid-cols-12 gap-8 items-center tabular-nums"
+              >
+                <div className="col-span-5 flex flex-col items-center">
+                  <div className="w-full max-w-[300px] grid grid-cols-5 gap-1 text-center">
+                    <div />
+                    <div className="text-xs font-bold text-slate-400">Th</div>
+                    <div className="text-xs font-bold text-slate-400">H</div>
+                    <div className="text-xs font-bold text-slate-400">T</div>
+                    <div className="text-xs font-bold text-slate-400">O</div>
 
-                {/* Right: Question & 4 Crisp MCQ Options */}
-                <div className="lg:col-span-7 flex flex-col gap-5">
-                  <span className="inline-flex w-fit items-center gap-1.5 px-4 py-1.5 rounded-full bg-amber-100 text-amber-950 text-xs font-extrabold">
-                    {tr('Conversions (h) – (n)', 'इकाई बदलो (h) – (n)', 'એકમ ફેરવો (h) – (n)')}
-                  </span>
-                  <h2 className="text-3xl sm:text-4xl font-black text-slate-900">{curQ.label} ?</h2>
+                    <div />
+                    <div className="text-sm font-bold text-blue-600">1</div>
+                    <div className="text-sm font-bold text-blue-600">1</div>
+                    <div />
+                    <div />
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    {curQ.options.map((opt) => {
-                      const isPicked = qPicks[curQ.id] === opt;
-                      const isCorrect = opt === curQ.correct;
-                      let style = 'bg-white border-slate-300 text-slate-900 hover:border-indigo-500';
-                      if (isPicked && isCorrect) style = 'bg-emerald-500 border-emerald-700 text-white shadow-lg';
-                      else if (isPicked && !isCorrect) style = 'bg-rose-500 border-rose-700 text-white shadow-lg';
+                    <div />
+                    <div className="text-3xl font-bold text-slate-900 py-1">3</div>
+                    <div className="text-3xl font-bold text-slate-900 py-1">4</div>
+                    <div className="text-3xl font-bold text-slate-900 py-1">5</div>
+                    <div className="text-3xl font-bold text-slate-900 py-1">0</div>
 
-                      return (
-                        <button
-                          key={opt}
-                          type="button"
-                          onClick={() => setQPicks((p) => ({ ...p, [curQ.id]: opt }))}
-                          className={`py-4 px-5 rounded-2xl border-2 border-b-4 font-black text-xl cursor-pointer transition flex items-center justify-between ${style}`}
-                        >
-                          <span>{opt}</span>
-                          {isPicked && isCorrect && <Check size={22} />}
-                          {isPicked && !isCorrect && <X size={22} />}
-                        </button>
-                      );
-                    })}
+                    <div className="text-3xl font-bold text-slate-500 py-1">+</div>
+                    <div className="text-3xl font-bold text-slate-900 py-1">4</div>
+                    <div className="text-3xl font-bold text-slate-900 py-1">6</div>
+                    <div className="text-3xl font-bold text-slate-900 py-1">5</div>
+                    <div className="text-3xl font-bold text-slate-900 py-1">0</div>
+
+                    <div className="col-span-5 h-[2.5px] bg-slate-800 rounded-full my-1" />
+
+                    <div className="text-xs font-bold text-slate-400 self-center">m</div>
+                    <div className="text-3xl font-bold text-emerald-700 py-1">8</div>
+                    <div className="text-3xl font-bold text-emerald-700 py-1">1</div>
+                    <div className="text-3xl font-bold text-emerald-700 py-1">0</div>
+                    <div className="text-3xl font-bold text-emerald-700 py-1">0</div>
                   </div>
-
-                  {curQOk && qIdx < Q2_MORE.length - 1 && (
-                    <button
-                      type="button"
-                      onClick={() => setQIdx((i) => i + 1)}
-                      className="w-fit px-6 py-2.5 rounded-full bg-indigo-600 text-white font-black text-sm cursor-pointer inline-flex items-center gap-1.5 shadow-md"
-                    >
-                      {tr('Next Conversion', 'अगला सवाल', 'આગળનો દાખલો')} <ArrowRight size={16} />
-                    </button>
-                  )}
                 </div>
-              </div>
+
+                <div className="col-span-7 flex flex-col gap-3.5 text-lg font-semibold text-slate-800">
+                  <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                    <span>Morning (3 km 450 m)</span>
+                    <span className="text-amber-700 font-bold">3,000 m + 450 m = 3,450 m</span>
+                  </div>
+                  <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                    <span>Evening (4 km 650 m)</span>
+                    <span className="text-indigo-700 font-bold">4,000 m + 650 m = 4,650 m</span>
+                  </div>
+                  <div className="text-2xl font-bold text-emerald-700 pt-1">
+                    8,100 m = 8,000 m + 100 m = 8 km 100 m
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </div>
+        </>
+      )}
+
+      {/* Slide 4: Final Saji Distance MCQ */}
+      {currentSlide === 4 && (
+        <>
+          <QuestionHeader>
+            {tr(
+              'Morning: 3 km 450 m + Evening: 4 km 650 m. How far did Saji walk in total?',
+              'सुबह: 3 km 450 m + शाम: 4 km 650 m। साजी कुल कितना चला?',
+              'સવારે: 3 km 450 m + સાંજે: 4 km 650 m. સાજી કુલ કેટલું ચાલ્યો?'
+            )}
+          </QuestionHeader>
+          <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-5 px-6" data-no-tap="true">
+            <SajiWalkRouteScene solved={sajiOk} />
+
+            <div className="w-full max-w-4xl grid grid-cols-4 gap-4 tabular-nums">
+              {SAJI_OPTIONS.map((opt) => {
+                const isPicked = sajiPick === opt;
+                const isCorrect = opt === '8 km 100 m';
+                let style = 'bg-white border-slate-200 text-slate-900 hover:border-blue-400 hover:bg-blue-50/50';
+                if (isPicked && isCorrect) style = 'bg-emerald-500 border-emerald-600 text-white';
+                else if (isPicked && !isCorrect) style = 'bg-rose-500 border-rose-600 text-white';
+
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => {
+                      setSajiPick(opt);
+                      if (isCorrect) {
+                        markDone(4);
+                        markCompleted('page-10');
+                      }
+                    }}
+                    className={`py-4 px-5 rounded-2xl border-2 font-bold text-xl cursor-pointer transition-colors flex items-center justify-between ${style}`}
+                  >
+                    <span>{opt}</span>
+                    {isPicked && isCorrect && <Check size={19} />}
+                    {isPicked && !isCorrect && <X size={19} />}
+                  </button>
+                );
+              })}
             </div>
-          )}
+          </div>
+        </>
+      )}
 
-          {stage === 2 && (
-            <div className="w-full flex flex-col items-center gap-5" onClick={(e) => e.stopPropagation()}>
-              <div className="text-center">
-                <span className="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-sky-100 text-sky-900 text-xs font-extrabold mb-2">
-                  <Plus size={14} /> {tr('Adding Lengths · Two Smart Methods', 'लंबाई जोड़ने के दो तरीके', 'લંબાઈ ઉમેરવાની બે રીતો')}
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-                  {tr('Saji walked 3 km 450 m + 4 km 650 m', 'साजी 3 km 450 m + 4 km 650 m चला', 'સાજી 3 km 450 m + 4 km 650 m ચાલ્યો')}
-                </h2>
-              </div>
-
-              <div className="flex gap-3">
-                <button type="button" onClick={() => setMethodTab('like')} className={`px-5 py-2 rounded-full font-black border-2 cursor-pointer ${methodTab === 'like' ? 'bg-sky-600 border-sky-800 text-white' : 'bg-white border-slate-300 text-slate-700'}`}>
-                  {tr('Method 1: Add Similar Units', 'तरीका 1: समान इकाइयाँ जोड़ें', 'રીત 1: સરખા એકમો ઉમેરો')}
-                </button>
-                <button type="button" onClick={() => setMethodTab('convert')} className={`px-5 py-2 rounded-full font-black border-2 cursor-pointer ${methodTab === 'convert' ? 'bg-indigo-600 border-indigo-800 text-white' : 'bg-white border-slate-300 text-slate-700'}`}>
-                  {tr('Method 2: Convert All to Metres', 'तरीका 2: सबको मीटर में बदलें', 'રીત 2: બધું મીટરમાં ફેરવો')}
-                </button>
-              </div>
-
-              {methodTab === 'like' ? (
-                <div className="w-full max-w-2xl bg-white rounded-3xl border-2 border-sky-200 p-6 shadow-sm flex flex-col gap-3 text-lg font-bold text-slate-800">
-                  <div className="p-3 rounded-2xl bg-sky-50">1. {tr('Add km:', 'km जोड़ें:', 'km ઉમેરો:')} <span className="font-black text-sky-900">3 km + 4 km = 7 km</span></div>
-                  <div className="p-3 rounded-2xl bg-amber-50">2. {tr('Add m:', 'm जोड़ें:', 'm ઉમેરો:')} <span className="font-black text-amber-900">450 m + 650 m = 1,100 m = 1 km 100 m</span></div>
-                  <div className="p-3 rounded-2xl bg-emerald-50 font-black text-emerald-900">3. {tr('Total:', 'कुल:', 'કુલ:')} 7 km + 1 km 100 m = 8 km 100 m</div>
-                </div>
-              ) : (
-                <div className="w-full max-w-2xl bg-white rounded-3xl border-2 border-indigo-200 p-6 shadow-sm flex flex-col gap-3 text-lg font-bold text-slate-800">
-                  <div className="p-3 rounded-2xl bg-indigo-50">1. <span className="font-black">3 km 450 m = 3,450 m</span></div>
-                  <div className="p-3 rounded-2xl bg-indigo-50">2. <span className="font-black">4 km 650 m = 4,650 m</span></div>
-                  <div className="p-3 rounded-2xl bg-emerald-50 font-black text-emerald-900">3. 3,450 m + 4,650 m = 8,100 m = 8 km 100 m</div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {stage === 3 && (
-            <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center" onClick={(e) => e.stopPropagation()}>
-              {/* Left: Box-Free 2D Walking Path Visual */}
-              <div className="lg:col-span-6 flex flex-col items-center justify-center">
-                <svg viewBox="0 0 420 220" className="w-full max-w-[430px] overflow-visible">
-                  <line x1="30" y1="120" x2="390" y2="120" stroke="#e2e8f0" strokeWidth="14" strokeLinecap="round" />
-                  {/* Morning Walk Segment */}
-                  <line x1="30" y1="120" x2="185" y2="120" stroke="#f59e0b" strokeWidth="14" strokeLinecap="round" />
-                  <text x="108" y="88" textAnchor="middle" className="fill-amber-800 font-black text-[14px]">☀️ 3 km 450 m</text>
-                  {/* Evening Walk Segment */}
-                  <line x1="190" y1="120" x2="390" y2="120" stroke="#4f46e5" strokeWidth="14" strokeLinecap="round" />
-                  <text x="290" y="88" textAnchor="middle" className="fill-indigo-800 font-black text-[14px]">🌙 4 km 650 m</text>
-
-                  {/* Walker Dots */}
-                  <circle cx="30" cy="120" r="10" fill="#0f172a" />
-                  <circle cx="188" cy="120" r="9" fill="#fff" stroke="#f59e0b" strokeWidth="4" />
-                  <circle cx="390" cy="120" r="10" fill="#10b981" />
-
-                  <text x="210" y="176" textAnchor="middle" className="fill-emerald-800 font-black text-[18px]">
-                    {tr('Total Walk:', 'कुल सैर:', 'કુલ ચાલ:')} {sajiOk ? '8 km 100 m ✓' : '?'}
-                  </text>
-                </svg>
-              </div>
-
-              {/* Right: Clean Question & 4 MCQ Options */}
-              <div className="lg:col-span-6 flex flex-col gap-5">
-                <span className="inline-flex w-fit items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-900 text-xs font-extrabold">
-                  <Footprints size={14} /> {tr('Saji’s Total Walk Distance', 'साजी की कुल पैदल दूरी', 'સાજીનું કુલ ચાલેલું અંતર')}
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-black text-slate-900 leading-snug">
-                  {tr('Morning: 3 km 450 m + Evening: 4 km 650 m. How far did Saji walk in total?', 'सुबह: 3 km 450 m + शाम: 4 km 650 m। साजी कुल कितना चला?', 'સવારે: 3 km 450 m + સાંજે: 4 km 650 m. સાજી કુલ કેટલું ચાલ્યો?')}
-                </h2>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  {SAJI_OPTIONS.map((opt) => {
-                    const isPicked = sajiPick === opt;
-                    const isCorrect = opt === '8 km 100 m';
-                    let style = 'bg-white border-slate-300 text-slate-900 hover:border-indigo-500';
-                    if (isPicked && isCorrect) style = 'bg-emerald-500 border-emerald-700 text-white shadow-lg';
-                    else if (isPicked && !isCorrect) style = 'bg-rose-500 border-rose-700 text-white shadow-lg';
-
-                    return (
-                      <button
-                        key={opt}
-                        type="button"
-                        onClick={() => setSajiPick(opt)}
-                        className={`py-4 px-5 rounded-2xl border-2 border-b-4 font-black text-xl cursor-pointer transition flex items-center justify-between ${style}`}
-                      >
-                        <span>{opt}</span>
-                        {isPicked && isCorrect && <Check size={22} />}
-                        {isPicked && !isCorrect && <X size={22} />}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {sajiOk && (
-                  <span className="w-fit px-4 py-2 rounded-full bg-emerald-100 text-emerald-900 font-black inline-flex items-center gap-1.5 text-sm">
-                    <Sparkles size={16} /> 450 m + 650 m = 1,100 m = 1 km 100 m → 8 km 100 m!
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
-        </motion.div>
-      </AnimatePresence>
-    </div>
+      <BottomActionDock
+        isActivitySlide={currentSlide > 1}
+        mascotMood={mascotMood}
+        feedback={feedback}
+        feedbackTone={feedbackTone}
+        showPrevious={currentSlide > 1}
+        onPrevious={handlePrevious}
+        actionLabel={actionLabel}
+        onAction={handleAction}
+      />
+    </LessonStage>
   );
 };

@@ -20,6 +20,9 @@ export type TopicId =
 export interface Topic {
   id: TopicId;
   title: string;
+  sectionLabel: string;
+  partLabel: string;
+  bookPage: number;
   isSubpage?: boolean;
 }
 
@@ -40,4 +43,5 @@ export interface AppState {
   isDrawMode: boolean;
   contentZoom: number;
   language: Language;
+  isChapterCompleted: boolean;
 }
