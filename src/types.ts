@@ -34,6 +34,12 @@ export interface ChapterMeta {
   chapterTitle: string;
 }
 
+export interface SlideJumpTarget {
+  topicId: TopicId;
+  slide: number;
+  nonce: number;
+}
+
 export interface AppState {
   currentTopicId: TopicId;
   completedTopics: TopicId[];

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   AlertCircle,
   ArrowRight,
@@ -55,10 +55,18 @@ export const LessonTopBar: React.FC<LessonTopBarProps> = ({
   answerText,
   onReset,
 }) => {
-  const { revealAnswers } = useAppContext();
+  const { revealAnswers, currentTopicId, pendingSlideJump, clearSlideJump } = useAppContext();
   const { tr } = useI18n();
   const isActivity = currentSlide > 1;
   const effectiveAnswerShown = isActivity && (showAnswer || revealAnswers);
+
+  useEffect(() => {
+    if (pendingSlideJump && pendingSlideJump.topicId === currentTopicId) {
+      const clamped = Math.max(1, Math.min(totalSlides, pendingSlideJump.slide));
+      onSelectSlide(clamped);
+      clearSlideJump();
+    }
+  }, [pendingSlideJump, currentTopicId, totalSlides, onSelectSlide, clearSlideJump]);
 
   return (
     <div className="w-full flex flex-col gap-1.5 shrink-0" data-no-tap="true">

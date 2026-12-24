@@ -17,8 +17,10 @@ import {
   Expand,
   X,
   Globe,
+  BookOpen,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { TextbookPdfDrawer } from './TextbookPdfDrawer';
 
 export const TopNavbar: React.FC = () => {
   const {
@@ -35,6 +37,7 @@ export const TopNavbar: React.FC = () => {
 
   const { lang, tr, cycleLanguage } = useI18n();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [isPdfOpen, setIsPdfOpen] = useState(false);
   const meta = CHAPTER_META_I18N[lang];
   const currentIdx = roadmap.findIndex((t) => t.id === currentTopicId);
 
@@ -89,6 +92,12 @@ export const TopNavbar: React.FC = () => {
             active={isDrawerOpen}
             onClick={() => setIsDrawerOpen(true)}
             label={tr('Topic Index', 'विषय-सूची', 'અનુક્રમણિકા')}
+          />
+          <ControlButton
+            icon={<BookOpen size={14} />}
+            active={isPdfOpen}
+            onClick={() => setIsPdfOpen(true)}
+            label={tr('Book PDF', 'पुस्तक PDF', 'પુસ્તક PDF')}
           />
         </div>
 
@@ -245,6 +254,9 @@ export const TopNavbar: React.FC = () => {
           </>
         )}
       </AnimatePresence>
+
+      {/* Half-Page NCERT Textbook PDF Auditor Drawer */}
+      <TextbookPdfDrawer isOpen={isPdfOpen} onClose={() => setIsPdfOpen(false)} />
     </>
   );
 };

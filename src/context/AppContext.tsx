@@ -1,9 +1,12 @@
-import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { AppState, Language, TopicId } from '../types';
+import React, { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
+import { AppState, Language, SlideJumpTarget, TopicId } from '../types';
 import { roadmap } from '../data/roadmap';
 
 interface AppContextType extends AppState {
   setCurrentTopic: (id: TopicId) => void;
+  pendingSlideJump: SlideJumpTarget | null;
+  jumpToSlide: (id: TopicId, slide: number) => void;
+  clearSlideJump: () => void;
   markCompleted: (id: TopicId) => void;
   toggleTeacherMode: () => void;
   toggleRevealAnswers: () => void;
@@ -46,6 +49,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [contentZoom, setContentZoom] = useState(1);
   const [language, setLanguageState] = useState<Language>(getInitialLanguage);
   const [isChapterCompleted, setIsChapterCompleted] = useState(false);
+  const [pendingSlideJump, setPendingSlideJump] = useState<SlideJumpTarget | null>(null);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -69,6 +73,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setRevealAnswers(false);
     setIsChapterCompleted(false);
   };
+
+  const jumpToSlide = useCallback((id: TopicId, slide: number) => {
+    setCurrentTopicId(id);
+    setRevealAnswers(false);
+    setIsChapterCompleted(false);
+    setPendingSlideJump({ topicId: id, slide, nonce: Date.now() + Math.random() });
+  }, []);
+
+  const clearSlideJump = useCallback(() => {
+    setPendingSlideJump(null);
+  }, []);
 
   const markCompleted = (id: TopicId) => {
     setCompletedTopics((prev) => (prev.includes(id) ? prev : [...prev, id]));
@@ -124,6 +139,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         language,
         isChapterCompleted,
         setCurrentTopic,
+        pendingSlideJump,
+        jumpToSlide,
+        clearSlideJump,
         markCompleted,
         toggleTeacherMode,
         toggleRevealAnswers,
